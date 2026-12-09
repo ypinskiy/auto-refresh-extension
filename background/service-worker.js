@@ -2,23 +2,32 @@
 // All state lives in chrome.storage; timers use chrome.alarms (SW is ephemeral).
 
 const DEFAULT_SETTINGS = {
-  intervalMinutes: 5,
+  intervalSeconds: 300,
   clearCache: false,
   jitterEnabled: false,
-  jitterMinutes: 1,
+  jitterSeconds: 60,
   stopOnDifferent: false,
   pauseOnBlur: false
 };
 
-const MIN_INTERVAL_MINUTES = 0.5; // Chrome alarm floor is 30 seconds.
+const MIN_INTERVAL_SECONDS = 30; // Chrome alarm floor is 30 seconds.
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
 async function getSettings() {
-  const data = await chrome.storage.local.get({ settings: DEFAULT_SETTINGS });
-  return { ...DEFAULT_SETTINGS, ...data.settings };
+  const data = await chrome.storage.local.get({ settings: {} });
+  const raw = data.settings || {};
+  const merged = { ...DEFAULT_SETTINGS, ...raw };
+  // Migrate legacy minute-based settings (v1.0) to seconds.
+  if (!Number.isFinite(raw.intervalSeconds) && Number.isFinite(raw.intervalMinutes)) {
+    merged.intervalSeconds = Math.max(MIN_INTERVAL_SECONDS, Math.round(raw.intervalMinutes * 60));
+  }
+  if (!Number.isFinite(raw.jitterSeconds) && Number.isFinite(raw.jitterMinutes)) {
+    merged.jitterSeconds = Math.round(raw.jitterMinutes * 60);
+  }
+  return merged;
 }
 
 function stateKey(tabId) {
@@ -50,17 +59,18 @@ async function getTrackedTabs() {
 }
 
 // Random delay in ms: interval +/- jitter (jitter disabled => exact interval).
-async function computeDelayMs(settings) {
-  const base = Math.max(MIN_INTERVAL_MINUTES, settings.intervalMinutes) * 60_000;
-  if (!settings.jitterEnabled || settings.jitterMinutes <= 0) return base;
-  const jitter = settings.jitterMinutes * 60_000;
-  const min = Math.max(MIN_INTERVAL_MINUTES * 60_000, base - jitter);
+// Jitter has no 30s floor of its own — only the resulting delay is kept sane.
+function computeDelayMs(settings) {
+  const base = Math.max(MIN_INTERVAL_SECONDS, settings.intervalSeconds || 0) * 1000;
+  if (!settings.jitterEnabled || !(settings.jitterSeconds > 0)) return base;
+  const jitter = Math.min(settings.jitterSeconds, settings.intervalSeconds) * 1000;
+  const min = Math.max(1000, base - jitter);
   const max = base + jitter;
   return Math.round(min + Math.random() * (max - min));
 }
 
 async function scheduleRefresh(tabId, settings) {
-  const delayMs = await computeDelayMs(settings);
+  const delayMs = computeDelayMs(settings);
   const nextRunAt = Date.now() + delayMs;
   await setState(tabId, { nextRunAt, paused: false });
   await chrome.alarms.create(`refresh-${tabId}`, { when: nextRunAt });
@@ -103,9 +113,17 @@ async function updateBadgeForTab(tabId) {
     return;
   }
   const remainingMs = Math.max(0, (state.nextRunAt || Date.now()) - Date.now());
-  const minutes = Math.max(1, Math.round(remainingMs / 60_000));
-  await chrome.action.setBadgeText({ tabId, text: `${minutes}m` });
+  await chrome.action.setBadgeText({ tabId, text: formatBadgeTime(remainingMs) });
   await chrome.action.setBadgeBackgroundColor({ tabId, color: '#2e7d32' });
+}
+
+function formatBadgeTime(remainingMs) {
+  const totalSec = Math.ceil(remainingMs / 1000);
+  if (totalSec < 60) return `${totalSec}s`;
+  const totalMin = Math.floor(totalSec / 60);
+  if (totalMin < 60) return `${totalMin}m`;
+  const h = Math.floor(totalMin / 60);
+  return `${h}h${String(totalMin % 60).padStart(2, '0')}`;
 }
 
 async function refreshBadges() {
@@ -218,6 +236,9 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (!state || !state.running || state.paused) return;
 
   const settings = await getSettings();
+  // Reschedule BEFORE reloading so the tab's onUpdated events (and any open
+  // popup) immediately see the fresh nextRunAt instead of a stale past time.
+  await scheduleRefresh(tabId, settings);
   try {
     await setState(tabId, { pendingCheck: true });
     await chrome.tabs.reload(tabId, { bypassCache: settings.clearCache });
@@ -226,7 +247,7 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
     await stopRefresh(tabId, `reload failed: ${err?.message || err}`);
     return;
   }
-  await scheduleRefresh(tabId, settings);
+  await updateBadgeForTab(tabId);
 });
 
 // ---------------------------------------------------------------------------
@@ -236,6 +257,12 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
 chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
   const state = await getState(tabId);
   if (!state || !state.running) return;
+
+  // Refresh the badge as soon as the reload starts/finishes so the toolbar icon
+  // shows the new time remaining immediately (not up to 30s later on tick).
+  if (changeInfo.status === 'loading' || changeInfo.status === 'complete') {
+    await updateBadgeForTab(tabId);
+  }
 
   const settings = await getSettings();
   if (!settings.stopOnDifferent) return;

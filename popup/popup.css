@@ -5,7 +5,10 @@
 
 /* --- Design Tokens --- */
 :root {
-  /* Color palette (OKLCH for better perception) */
+  /* MANDATORY: adapt native UI (scrollbars, form controls) to user theme */
+  color-scheme: light dark;
+
+  /* Color palette (OKLCH for better perception) — light values */
   --color-background: oklch(100% 0 0);
   --color-foreground: oklch(14.5% 0.025 264);
 
@@ -33,11 +36,54 @@
   --color-warning-bg: oklch(96% 0.04 85);
 
   --color-border: oklch(90% 0.01 264);
-  --color-ring: oklch(55% 0.2 255);
+  --color-ring: oklch(55% 0.2 255 / 0.12);
   --color-ring-offset: oklch(100% 0 0);
 
   --color-card: oklch(100% 0 0);
   --color-card-foreground: oklch(14.5% 0.025 264);
+
+  --color-jitter-bg: oklch(55% 0.2 255 / 0.04);
+
+  @media (prefers-color-scheme: dark) {
+    --color-background: oklch(18% 0.02 264);
+    --color-foreground: oklch(93% 0.01 264);
+
+    --color-primary: oklch(65% 0.17 255);
+    --color-primary-foreground: oklch(16% 0.03 255);
+    --color-primary-hover: oklch(72% 0.15 255);
+
+    --color-secondary: oklch(26% 0.02 264);
+    --color-secondary-foreground: oklch(93% 0.01 264);
+
+    --color-muted: oklch(26% 0.02 264);
+    --color-muted-foreground: oklch(72% 0.02 264);
+
+    --color-accent: oklch(25% 0.03 255);
+    --color-accent-foreground: oklch(93% 0.01 264);
+
+    --color-destructive: oklch(63% 0.19 27);
+    --color-destructive-foreground: oklch(16% 0.03 27);
+    --color-destructive-hover: oklch(70% 0.17 27);
+
+    --color-success: oklch(72% 0.15 152);
+    --color-success-bg: oklch(27% 0.05 152);
+
+    --color-warning: oklch(78% 0.14 80);
+    --color-warning-bg: oklch(29% 0.05 85);
+
+    --color-border: oklch(32% 0.02 264);
+    --color-ring: oklch(65% 0.17 255 / 0.25);
+    --color-ring-offset: oklch(18% 0.02 264);
+
+    --color-card: oklch(22% 0.02 264);
+    --color-card-foreground: oklch(93% 0.01 264);
+
+    --color-jitter-bg: oklch(65% 0.17 255 / 0.08);
+
+    /* Shadows are nearly invisible on dark — deepen them slightly */
+    --shadow-sm: 0 1px 2px 0 oklch(0% 0 0 / 0.4);
+    --shadow-md: 0 4px 6px -1px oklch(0% 0 0 / 0.5), 0 2px 4px -2px oklch(0% 0 0 / 0.4);
+  }
 
   /* Radius tokens */
   --radius-sm: 0.25rem;
@@ -174,8 +220,47 @@ input[type="number"]::-webkit-outer-spin-button {
 
 input[type="number"]:focus {
   outline: none;
-  border-color: var(--color-ring);
-  box-shadow: 0 0 0 3px oklch(55% 0.2 255 / 0.12);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-ring);
+}
+
+/* --- Split min/sec Inputs --- */
+.split-inputs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.split-inputs input[type="number"] {
+  width: 5rem;
+}
+
+.split-inputs .unit {
+  font-size: 0.8125rem;
+  color: var(--color-muted-foreground);
+  margin-right: var(--space-2);
+}
+
+/* --- Validation Errors --- */
+.error-msg {
+  display: none;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-destructive);
+}
+
+.split-inputs.has-error + .error-msg {
+  display: flex;
+}
+
+.split-inputs.has-error input[type="number"] {
+  border-color: var(--color-destructive);
+}
+
+.split-inputs.has-error input[type="number"]:focus {
+  box-shadow: 0 0 0 3px oklch(53% 0.22 27 / 0.15);
 }
 
 /* --- Countdown --- */
@@ -233,7 +318,7 @@ input[type="number"]:focus {
   padding: var(--space-3);
   border-left: 3px solid var(--color-primary);
   border-radius: 0 var(--radius-md) var(--radius-md) 0;
-  background: oklch(55% 0.2 255 / 0.04);
+  background: var(--color-jitter-bg);
   animation: var(--animate-slide-up);
 }
 
@@ -284,7 +369,7 @@ button.primary:active {
 
 button.primary:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px oklch(55% 0.2 255 / 0.25);
+  box-shadow: 0 0 0 3px var(--color-ring);
 }
 
 button.primary:disabled {
@@ -310,8 +395,8 @@ button.primary.stop:focus-visible {
   font-size: 0.75rem;
   color: var(--color-destructive);
   padding: var(--space-2) var(--space-3);
-  background: oklch(53% 0.22 27 / 0.06);
-  border: 1px solid oklch(53% 0.22 27 / 0.15);
+  background: color-mix(in oklch, var(--color-destructive) 8%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-destructive) 20%, transparent);
   border-radius: var(--radius-md);
   animation: var(--animate-slide-up);
 }
@@ -319,4 +404,17 @@ button.primary.stop:focus-visible {
 /* --- Utilities --- */
 .hidden {
   display: none;
+}
+
+/* Hides content visually but keeps it in the accessibility tree */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
 }
