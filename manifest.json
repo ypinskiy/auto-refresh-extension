@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Auto Refresh",
+  "version": "1.0.0",
+  "description": "Automatically refreshes the current page on a timer, with optional cache clearing, random jitter, stop-on-page-change, and pause-on-tab-blur.",
+  "permissions": ["alarms", "storage", "tabs", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Auto Refresh"
+  }
+}

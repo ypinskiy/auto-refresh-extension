@@ -1,0 +1,144 @@
+body {
+  width: 320px;
+  padding: 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  color: #202124;
+  background: #fff;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+h1 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.status {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 10px;
+}
+
+.status.idle {
+  background: #e8eaed;
+  color: #5f6368;
+}
+
+.status.running {
+  background: #e6f4ea;
+  color: #1e7e34;
+}
+
+.status.paused {
+  background: #fef7e0;
+  color: #b06000;
+}
+
+.timer-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.timer-block label,
+.jitter-row label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+input[type="number"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid #dadce0;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.countdown {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a73e8;
+  text-align: center;
+  padding: 6px 0;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.option input {
+  margin-top: 2px;
+}
+
+.jitter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: -4px 0 0 24px;
+  padding: 8px;
+  border-left: 3px solid #dadce0;
+}
+
+.hint {
+  font-size: 12px;
+  color: #5f6368;
+}
+
+footer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+button.primary {
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  background: #1a73e8;
+  color: #fff;
+}
+
+button.primary:hover {
+  background: #1765cc;
+}
+
+button.primary.stop {
+  background: #d93025;
+}
+
+button.primary.stop:hover {
+  background: #c5221f;
+}
+
+.hidden {
+  display: none;
+}
+
+.error {
+  font-size: 12px;
+  color: #d93025;
+}
